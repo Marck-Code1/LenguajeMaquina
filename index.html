@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4.3 Lenguaje Máquina — Compiladores (SCD-1016)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <header class="topbar" aria-label="Navegación de la presentación">
+    <div class="topbar-left">
+      <span class="badge-course"><i data-lucide="cpu" class="icon-sm"></i> SCD-1016 · Lenguajes y Autómatas II</span>
+      <span class="slide-indicator" id="slideCounter">01 / 15</span>
+    </div>
+    <div class="topbar-controls">
+      <div class="font-scale-control" title="Ajustar tamaño de texto para proyector">
+        <i data-lucide="type" class="icon-sm"></i>
+        <input
+          type="range"
+          id="textScaleSlider"
+          class="font-scale-slider"
+          min="0.9"
+          max="1.6"
+          step="0.05"
+          value="1"
+          aria-label="Tamaño de texto"
+        />
+        <button type="button" id="textScaleReset" class="font-scale-value" title="Restablecer tamaño de texto (100%)">100%</button>
+      </div>
+      <button class="nav-btn" id="btnPrev" title="Diapositiva anterior (←)"><i data-lucide="arrow-left" class="icon-sm"></i> Anterior</button>
+      <button class="nav-btn" id="btnNext" title="Siguiente diapositiva (→ o Espacio)">Siguiente <i data-lucide="arrow-right" class="icon-sm"></i></button>
+      <button class="nav-btn nav-btn-accent" id="btnFullscreen" title="Pantalla completa (F)"><i data-lucide="maximize-2" class="icon-sm"></i></button>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+
+    <!-- ==================== SLIDE 01: PORTADA ==================== -->
+    <section class="slide active split-layout" data-title="Portada">
+      <div class="rail-left"></div>
+      <div class="slide-half slide-half-main cover-left">
+        <div class="code-comment">&lt;!--Unidad 4: Generación de Código Objeto--&gt;</div>
+        <h1 class="code-title-block cover-title">
+          Lenguaje<br />Máquina <span class="brace">{</span>
+        </h1>
+        <div class="code-tag-block">
+          &lt;Equipo <br>Integrantes="<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Marco Antonio Celis Mata <br> 
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Cesar Alejandro Vazquez Soto<br>"/&gt;
+        </div>
+        <div class="brace-close-inline">
+          <span class="brace-box">}</span>
+        </div>
+        
+      </div>
+      <div class="slide-half slide-half-alt cover-visual">
+        <canvas id="threeHero" class="three-canvas"></canvas>
+        <div class="visual-overlay-caption">
+          <span class="dot-live"></span> Three.js WebGL: flujo de instrucciones hacia la CPU
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 02: CONTENIDOS ==================== -->
+    <section class="slide split-layout" data-title="Contenidos">
+      <div class="slide-half slide-half-main center-panel">
+        <div class="code-title-block section-pill">Contenidos</div>
+      </div>
+      <div class="slide-half slide-half-alt toc-panel">
+        <ol class="toc-list" id="tocList">
+          <li data-goto="2"><span class="toc-num">01</span><span class="toc-box">¿Qué es el Lenguaje Máquina? (Voltajes → Hex)</span></li>
+          <li data-goto="3"><span class="toc-num">02</span><span class="toc-box">Lo invisible en la vida cotidiana</span></li>
+          <li data-goto="4"><span class="toc-num">03</span><span class="toc-box">La verdad del compilador: ¡tú no escribes 0 y 1!</span></li>
+          <li data-goto="5"><span class="toc-num">04</span><span class="toc-box">Pipeline completo de síntesis</span></li>
+          <li data-goto="6"><span class="toc-num">05</span><span class="toc-box">TASM → TLINK → Emulador (DOSBox)</span></li>
+          <li data-goto="7"><span class="toc-num">06</span><span class="toc-box">¿Por qué es difícil correrlo nativo en x64?</span></li>
+          <li data-goto="8"><span class="toc-num">07</span><span class="toc-box">¿A qué traducir para que SÍ corra en x64?</span></li>
+          <li data-goto="9"><span class="toc-num">08</span><span class="toc-box">Estructura de la instrucción y Simulador 3D CPU</span></li>
+          <li data-goto="11"><span class="toc-num">09</span><span class="toc-box">Código en C# (TASM, NASM x64 y Binario)</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 03: ¿QUÉ ES EL LENGUAJE MÁQUINA? + ONDA ELÉCTRICA ==================== -->
+    <section class="slide split-layout" data-title="¿Qué es el Lenguaje Máquina?">
+      <div class="slide-half slide-half-alt pad-slide">
+        <div class="code-title-block">¿Qué es? <span class="brace">{</span></div>
+        <div class="big-prose">
+          <p>
+            Físicamente son <strong>pulsos de voltaje</strong> en millones de transistores:
+            <code>0V</code> = <strong>0</strong> y <code>~1.2V–3.3V</code> = <strong>1</strong>.
+          </p>
+          <p>
+            En este nivel <strong>no existen variables</strong> como <code>x</code> o <code>total</code>;
+            todo son registros físicos y direcciones de RAM.
+          </p>
+          <p>
+            Usamos <strong>Hexadecimal</strong> porque 1 dígito hex agrupa exactamente <strong>4 bits</strong>,
+            haciendo legible el binario sin perder precisión.
+          </p>
+        </div>
+
+        <div class="wave-box">
+          <div class="wave-title"><i data-lucide="activity" class="icon-sm accent-cyan"></i> Señal eléctrica real del byte <span id="waveHexLabel" class="accent-orange">0xB8</span></div>
+          <svg id="signalSvg" viewBox="0 0 640 110" class="signal-svg" aria-label="Onda digital de pulsos eléctricos"></svg>
+        </div>
+      </div>
+
+      <div class="slide-half slide-half-main pad-slide relative-panel">
+        <h3 class="sub-accent">Visor Interactivo: Voltaje → Binario → Hex</h3>
+        <p class="small-hint">Bits (0V / +V) y ejemplos:</p>
+
+        <div class="preset-row">
+          <button class="chip-btn active" data-byte="0xB8">0xB8 (MOV AX)</button>
+          <button class="chip-btn" data-byte="0x05">0x05 (Valor 5)</button>
+          <button class="chip-btn" data-byte="0x10">0x10 (Opcode ADD)</button>
+          <button class="chip-btn" data-byte="0xCD">0xCD (INT 21h)</button>
+        </div>
+
+        <div class="bit-inspector">
+          <div class="nibble-group">
+            <div class="nibble-label">Nibble Alto (4 bits) → <span id="hexHigh" class="hex-digit">B</span></div>
+            <div class="bits-row" id="bitsHigh"></div>
+          </div>
+          <div class="nibble-group">
+            <div class="nibble-label">Nibble Bajo (4 bits) → <span id="hexLow" class="hex-digit">8</span></div>
+            <div class="bits-row" id="bitsLow"></div>
+          </div>
+        </div>
+
+        <div class="inspector-readout">
+          <div><span class="label-dim">Hex:</span> <strong id="readHex" class="accent-orange">0xB8</strong></div>
+          <div><span class="label-dim">Decimal:</span> <strong id="readDec">184</strong></div>
+          <div><span class="label-dim">Binario:</span> <strong id="readBin" class="accent-cyan">1011 1000</strong></div>
+        </div>
+
+        <div class="brace-corner">}</div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 04: LO INVISIBLE EN LA VIDA COTIDIANA ==================== -->
+    <section class="slide full-layout pad-slide" data-title="Lo invisible en la vida cotidiana">
+      <div class="code-title-block">Ceros y unos <span class="brace">{</span></div>
+
+      <div class="two-col-stats">
+        <div class="col-left-prose">
+          <p class="big-prose-lg">
+            Al desbloquear tu celular, pagar con NFC o frenar tu auto (ABS),
+            el procesador ejecuta <strong>millones de opcodes binarios</strong> por segundo.
+          </p>
+          <div class="card-dark highlight-border ops-3d-card">
+            <canvas id="threeOps" class="ops-canvas"></canvas>
+            <div class="visual-overlay-caption">
+              <span class="dot-live"></span> Simulación 3D: millones de opcodes cruzando los buses del procesador cada segundo
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right-metrics">
+          <div class="metric-item">
+            <div class="metric-num">4,000,000,000</div>
+            <div class="metric-desc">Ciclos por segundo (4 GHz) leyendo instrucciones de máquina.</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-num">1 byte = 2 hex</div>
+            <div class="metric-desc">Por eso los visores muestran pares como <code>B8 05 00</code>.</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-num">0 variables</div>
+            <div class="metric-desc">En el procesador no existe <code>edad</code> ni <code>precio</code>, solo direcciones.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 05: LA VERDAD DEL COMPILADOR (TORRE 3D) ==================== -->
+    <section class="slide split-layout" data-title="¿Tú generas 0 y 1?">
+      <div class="slide-half slide-half-main pad-slide">
+        <div class="code-title-block">La realidad técnica <span class="brace">{</span></div>
+        <div class="big-prose">
+          <p>
+            Siendo 100% técnicos: <strong>tu compilador en C# NO escribe ceros y unos a mano</strong>.
+          </p>
+          <p>
+            Incluso compiladores reales como <code>GCC</code> o <code>Rust</code> traducen tu código a un
+            <strong>lenguaje intermedio o ensamblador</strong>, y delegan el empaquetado binario final a un
+            <strong>Ensamblador + Linker</strong>.
+          </p>
+        </div>
+
+        <div class="card-dark highlight-border">
+          <h4 class="accent-cyan">¿Por qué no emitir binario directo desde el día 1?</h4>
+          <ul class="bullet-list-md">
+            <li>Las instrucciones x86/x64 tienen longitud variable (de <strong>1 a 15 bytes</strong>) con prefijos complejos.</li>
+            <li>Calcular saltos hacia adelante y crear cabeceras de SO (<code>.EXE</code>) manualmente es propenso a errores.</li>
+            <li><strong>Solución real:</strong> Tu compilador genera <strong>Ensamblador</strong> (TASM o NASM) o <strong>IR</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="slide-half slide-half-alt cover-visual">
+        <canvas id="threeStack" class="three-canvas"></canvas>
+        <div class="visual-overlay-caption">
+          <span class="dot-live"></span> Torre 3D de Abstracción: C# → Código Intermedio → Ensamblador → Hex → CPU
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 06: PIPELINE DEL COMPILADOR ==================== -->
+    <section class="slide full-layout pad-slide" data-title="Pipeline del Compilador">
+      <div class="code-title-block">Pipeline del Compilador <span class="brace">{</span></div>
+
+      <div class="timeline-wrapper">
+        <div class="timeline-dots">
+          <span class="t-dot active-dot"></span>
+          <span class="t-dot"></span>
+          <span class="t-dot"></span>
+          <span class="t-dot active-dot"></span>
+          <span class="t-dot"></span>
+        </div>
+
+        <div class="phases-grid">
+          <div class="phase-card">
+            <div class="phase-head c-orange">FASE 1</div>
+            <h4>Código Fuente</h4>
+            <p>Lo que escribe el usuario:</p>
+            <code class="mini-code">x = a + 5;</code>
+          </div>
+          <div class="phase-card">
+            <div class="phase-head c-purple">FASE 2</div>
+            <h4>Código Intermedio</h4>
+            <p>3 Direcciones o Código P ya optimizado:</p>
+            <code class="mini-code">[+, a, 5, t1]</code>
+          </div>
+          <div class="phase-card">
+            <div class="phase-head c-cyan">FASE 3</div>
+            <h4>Backend del compilador</h4>
+            <p>Traduce cada cuádruplo a texto ensamblador:</p>
+            <code class="mini-code">MOV AX, [a]<br/>ADD AX, 5</code>
+          </div>
+          <div class="phase-card phase-highlight">
+            <div class="badge-now">GENERA EL BINARIO</div>
+            <div class="phase-head c-indigo">FASE 4</div>
+            <h4>Ensamblador + Linker</h4>
+            <p>Convierte texto a bytes (<code>.OBJ</code> → <code>.EXE</code>):</p>
+            <code class="mini-code">A1 00 00 05 05 00</code>
+          </div>
+          <div class="phase-card">
+            <div class="phase-head c-white">FASE 5</div>
+            <h4>CPU / Emulador</h4>
+            <p>El Loader carga el <code>.EXE</code> en RAM y el procesador ejecuta los bits.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 08: TASM + TLINK + EMULADOR ==================== -->
+    <section class="slide full-layout pad-slide" data-title="TASM, TLINK y Emulador">
+      <div class="code-title-block">TASM → TLINK → Emulador <span class="brace">{</span></div>
+
+      <div class="pipeline-flow">
+        <div class="flow-node">
+          <span class="node-tag c-purple">programa.asm</span>
+          <p>Texto generado por tu compilador en C#</p>
+        </div>
+        <div class="flow-arrow">── TASM ──▶</div>
+        <div class="flow-node">
+          <span class="node-tag c-cyan">programa.obj</span>
+          <p><strong>Relocalizable (16-bit)</strong><br/>Direcciones desde <code>0000</code> + tabla de reubicación</p>
+        </div>
+        <div class="flow-arrow">── TLINK ──▶</div>
+        <div class="flow-node">
+          <span class="node-tag c-orange">programa.exe</span>
+          <p><strong>Ejecutable DOS (MZ)</strong><br/>Requiere <strong>DOSBox / VM</strong> en PCs modernas</p>
+        </div>
+      </div>
+
+      <div class="two-col-cards">
+        <div class="card-dark">
+          <h4 class="accent-orange">¿Por qué TASM necesita Emulador (DOSBox)?</h4>
+          <ul class="bullet-list-md">
+            <li>TASM genera código de <strong>16 bits (Modo Real 8086)</strong> e interrupciones como <code>INT 21h</code>.</li>
+            <li>Windows 10/11 de 64 bits <strong>eliminó NTVDM</strong> (el subsistema que ejecutaba programas de 16 bits).</li>
+            <li>Es ideal para aprender porque <strong>no hay protección compleja del SO</strong> y ves la memoria directa.</li>
+          </ul>
+        </div>
+        <div class="card-dark">
+          <h4 class="accent-cyan">Código Absoluto vs. Relocalizable</h4>
+          <ul class="bullet-list-md">
+            <li><strong>Absoluto:</strong> Direcciones físicas fijas (<code>.COM</code>, BIOS, microcontroladores). Cero flexibilidad.</li>
+            <li><strong>Relocalizable (<code>.OBJ</code>):</strong> Direcciones relativas a <code>0000</code> + tabla de reubicación para que <strong>TLINK</strong> y el <strong>Loader</strong> lo ubiquen en RAM.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 09: ¿POR QUÉ ES DIFÍCIL EN x64 MODERNO? ==================== -->
+    <section class="slide full-layout pad-slide" data-title="¿Por qué es difícil x64 moderno?">
+      <div class="code-title-block"> ¿Por qué es difícil el x64? <span class="brace">{</span></div>
+
+      <p class="big-prose-sm">
+        Para que tu compilador genere un <code>.exe</code> nativo en Windows 11 (64-bit) sin emulador, tu programa ya no controla el hardware: <strong>debe usar las herramientas y servicios del Sistema Operativo</strong>.
+      </p>
+
+      <div class="x64-barriers-grid" id="x64Barriers">
+        <button class="barrier-card active" data-barrier="api">
+          <i data-lucide="shield-alert" class="icon-md accent-orange"></i>
+          <h4>1. Usar la API de Windows</h4>
+          <p>Adiós INT 21h, hola kernel32.dll</p>
+        </button>
+        <button class="barrier-card" data-barrier="tools">
+          <i data-lucide="layers" class="icon-md accent-purple"></i>
+          <h4>2. Delegar reglas a herramientas del SO</h4>
+          <p>Formato .EXE, llamadas y seguridad</p>
+        </button>
+      </div>
+
+      <div class="field-detail-box" id="barrierDetail">
+        <h4 class="accent-orange">1. Pedir servicios al Sistema Operativo (API de Windows)</h4>
+        <p>Windows bloquea el acceso directo al hardware por seguridad; usar <code>INT 21h</code> provoca un fallo inmediato. Para tareas básicas dependes de librerías del sistema (<code>kernel32.dll</code>) con funciones como:<br>• <code>WriteConsoleA</code> — solicita a Windows imprimir texto en la consola.<br>• <code>ExitProcess</code> — avisa al sistema operativo que el programa terminó correctamente.</p>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 10: ¿A QUÉ TRADUCIR PARA CORRER EN x64? ==================== -->
+    <section class="slide full-layout pad-slide" data-title="¿A qué traducir para x64?">
+      <div class="code-title-block">¿A qué traduzco mi IR? <span class="brace">{</span></div>
+
+      <p class="big-prose-sm">
+        Ya tienes tu <strong>Código Intermedio Optimizado</strong> en C#. Estas son tus 4 opciones reales según tu objetivo:
+      </p>
+
+      <div class="routes-grid">
+        <div class="route-card">
+          <div class="route-badge c-purple">16-BIT CLÁSICO</div>
+          <h4>1. TASM (16-bit) + DOSBox</h4>
+          <p>Traduces cuádruplos a <code>.asm</code> 8086, compilas con <code>tasm</code>/<code>tlink</code> y ejecutas en DOSBox.</p>
+          <div class="route-verdict"><strong>Pros:</strong> Sencillo, sin ABI compleja ni cabeceras modernas.</div>
+        </div>
+
+        <div class="route-card route-recommended">
+          <div class="route-badge bg-orange">NATIVO WINDOWS x64</div>
+          <h4>2. NASM x64 + GCC / Link</h4>
+          <p>Tu C# genera <code>.asm</code> de 64 bits llamando a <code>printf</code> / <code>ExitProcess</code>. Ensamblas con <code>nasm -f win64</code> y enlazas con <code>gcc</code>.</p>
+          <div class="route-verdict"><strong>Pros:</strong> Genera un <code>.exe</code> 100% nativo en tu PC sin emulador.</div>
+        </div>
+
+        <div class="route-card">
+          <div class="route-badge c-cyan">NIVEL INDUSTRIA</div>
+          <h4>3. Transpilar a C o LLVM IR</h4>
+          <p>Emites código <code>.c</code> o <code>.ll</code> (LLVM IR) y dejas que <code>clang</code> genere el binario x64 optimizado.</p>
+          <div class="route-verdict"><strong>Pros:</strong> Multiplataforma (Windows, Linux, macOS) sin lidiar con PE64.</div>
+        </div>
+
+        <div class="route-card">
+          <div class="route-badge c-indigo">MÁQUINA VIRTUAL (JVM)</div>
+          <h4>4. Bytecode para la JVM</h4>
+          <p>Tu compilador en C# emite bytecode (ej. sintaxis Jasmin → <code>.class</code>) para que lo ejecute la <strong>JVM</strong> existente.</p>
+          <div class="route-verdict"><strong>Pros:</strong> No programas una VM desde cero; la JVM resuelve la ejecución en x64.</div>
+        </div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== ESTRUCTURA DE LA INSTRUCCIÓN (PREVIA AL 3D) ==================== -->
+    <section class="slide full-layout pad-slide" data-title="Estructura de la Instrucción">
+      <div class="header-row">
+        <div class="code-title-block">¿Cómo se lee <code>0x10120005</code>? <span class="brace">{</span></div>
+        <div class="example-switcher">
+          <button class="chip-btn active" data-instrmode="hex">Hexadecimal (Humano)</button>
+          <button class="chip-btn" data-instrmode="bin">Binario (Realidad CPU)</button>
+        </div>
+      </div>
+
+      <p class="big-prose-sm">
+        Una instrucción de 32 bits se divide en <strong>4 campos fijos</strong>. El hexadecimal solo es una forma compacta para que nosotros podamos leerlos:
+      </p>
+
+      <div class="instruction-bar">
+        <div class="instr-field active" style="cursor: default;">
+          <span class="f-title">1. OPCODE (8 bits)</span>
+          <span class="f-hex" data-hex="0x10" data-bin="0001 0000">0x10</span>
+          <span class="f-bin">Operación: Adición (ADD)</span>
+        </div>
+        <div class="instr-field" style="cursor: default;">
+          <span class="f-title">2. REG_DEST (4 bits)</span>
+          <span class="f-hex" data-hex="1" data-bin="0001">1</span>
+          <span class="f-bin">Registro destino: R1</span>
+        </div>
+        <div class="instr-field" style="cursor: default;">
+          <span class="f-title">3. REG_SRC (4 bits)</span>
+          <span class="f-hex" data-hex="2" data-bin="0010">2</span>
+          <span class="f-bin">Registro origen: R2</span>
+        </div>
+        <div class="instr-field" style="cursor: default;">
+          <span class="f-title">4. CONSTANTE (16 bits)</span>
+          <span class="f-hex" data-hex="0005" data-bin="0000 0000 0000 0101">0005</span>
+          <span class="f-bin">Valor inmediato: 5</span>
+        </div>
+      </div>
+
+      <div class="field-detail-box" id="instrSummaryBox">
+        <h4 class="accent-orange">Lectura completa: 0x10120005 → ADD R1, R2, #5</h4>
+        <p>En hexadecimal lo leemos compacto; la instrucción ordena: <strong>Suma</strong> (<code>10</code>) el valor de <code>R2</code> (<code>2</code>) más la constante <code>5</code> (<code>0005</code>) y guarda el resultado en <code>R1</code> (<code>1</code>).</p>
+      </div>
+
+      <div class="addressing-strip">
+        <span><strong>Otros opcodes posibles:</strong></span>
+        <span class="tag-pill"><code data-hex="0x10" data-bin="00010000">0x10</code> = ADD (Suma)</span>
+        <span class="tag-pill"><code data-hex="0x20" data-bin="00100000">0x20</code> = SUB (Resta)</span>
+        <span class="tag-pill"><code data-hex="0x30" data-bin="00110000">0x30</code> = JMP (Salto)</span>
+        <span class="tag-pill"><code data-hex="0x40" data-bin="01000000">0x40</code> = MOV (Mover)</span>
+      </div>
+
+      <p class="didactic-note">* Formato didáctico simplificado de 32 bits (estilo RISC) para ilustrar los campos; en x86/x64 real la longitud varía entre 1 y 15 bytes.</p>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 12: SIMULADOR 3D DE LA CPU ==================== -->
+    <section class="slide split-layout" data-title="Simulador 3D CPU">
+      <div class="slide-half slide-half-main pad-slide cpu-controls-panel">
+        <div class="code-title-block">CPU en 3D <span class="brace">{</span></div>
+        <p class="big-prose-sm">
+          Ciclo real ejecutando <code class="accent-orange">0x10120005</code> (<code>R1 = R2 + 5</code>, con <code>R2 = 10</code>):
+        </p>
+
+        <div class="cpu-steps">
+          <button class="step-btn active" data-cpustep="idle">0. Estado Inicial (RAM lista)</button>
+          <button class="step-btn" data-cpustep="fetch">1. FETCH — Leer 0x10120005 de RAM</button>
+          <button class="step-btn" data-cpustep="decode">2. DECODE — Separa 10 | 1 | 2 | 0005</button>
+          <button class="step-btn" data-cpustep="execute">3. EXECUTE — ALU calcula 10 + 5 → R1 = 15</button>
+        </div>
+
+        <div class="cpu-status-box" id="cpuStatusBox">
+          <strong>Estado:</strong> La instrucción <code>0x10120005</code> espera en RAM <code>0x0100</code>, lista para el ciclo <strong>FETCH</strong>.
+        </div>
+      </div>
+
+      <div class="slide-half slide-half-alt cover-visual">
+        <canvas id="threeCpu" class="three-canvas"></canvas>
+        <div class="visual-overlay-caption">
+          <span class="dot-live"></span> RAM → Bus → Control → ALU
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: IMPLEMENTACIÓN EN C# ==================== -->
+    <section class="slide full-layout pad-slide" data-title="Implementación en C#">
+      <div class="header-row">
+        <div class="code-title-block">Compilador en C# <span class="brace">{</span></div>
+        <div class="example-switcher">
+          <button class="chip-btn active" data-cstabs="tasm">A: Emitir TASM (DOSBox)</button>
+          <button class="chip-btn" data-cstabs="nasm64">B: Emitir NASM x64 (Nativo)</button>
+          <button class="chip-btn" data-cstabs="emit">C: Emisor Binario (Bits)</button>
+        </div>
+      </div>
+
+      <div class="cs-layout">
+        <pre class="code-block-lg" id="csCodeView"></pre>
+        <div class="cs-explanation" id="csExplain"></div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 14: RESUMEN ==================== -->
+    <section class="slide full-layout pad-slide" data-title="Resumen">
+      <div class="code-title-block">Resumen <span class="brace">{</span></div>
+
+      <div class="exam-grid">
+        <div class="exam-item">
+          <div class="exam-num">01</div>
+          <div class="exam-card">
+            <h4>Alfabeto y Hexadecimal</h4>
+            <p>El lenguaje máquina usa <code>{0, 1}</code> (voltajes); el hex compacta 4 bits por dígito.</p>
+          </div>
+        </div>
+        <div class="exam-item">
+          <div class="exam-num">02</div>
+          <div class="exam-card">
+            <h4>TASM vs x64 Nativo</h4>
+            <p>TASM (16-bit) corre en DOSBox; x64 nativo depende de la API de Windows y las reglas del SO (formato .EXE, llamadas y seguridad).</p>
+          </div>
+        </div>
+        <div class="exam-item">
+          <div class="exam-num">03</div>
+          <div class="exam-card">
+            <h4>TASM y TLINK</h4>
+            <p>TASM traduce <code>.asm</code> a <code>.obj</code> (relocalizable); TLINK enlaza a <code>.exe</code>.</p>
+          </div>
+        </div>
+        <div class="exam-item">
+          <div class="exam-num">04</div>
+          <div class="exam-card">
+            <h4>Empaquetado de Bits</h4>
+            <p>Internamente las instrucciones se arman con corrimientos <code>&lt;&lt;</code> y máscaras OR <code>|</code>.</p>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- ==================== SLIDE 14: GRACIAS ==================== -->
+    <section class="slide split-layout" id="slideGracias" data-title="Gracias">
+      <div class="rail-left"></div>
+      <div class="slide-half slide-half-main cover-left">
+        <div class="code-comment">&lt;!--Unidad 4.3 · Lenguaje Máquina--&gt;</div>
+        <h2 class="code-title-block cover-title">
+          Gracias <span class="brace">{</span>
+        </h2>
+        <div class="code-tag-block">
+          &lt;Por="Lenguajes y Autómatas II · SCD-1016"/&gt;
+        </div>
+        <div class="brace-close-inline">
+          <span class="brace-box">}</span>
+        </div>
+      </div>
+      <div class="slide-half slide-half-alt cover-visual">
+        <canvas id="threeOutro" class="three-canvas"></canvas>
+        <div class="visual-overlay-caption">
+          ¿Preguntas sobre Código Intermedio, TASM, NASM x64 o C#?
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: TIENDA DE CARTAS ==================== -->
+    <section class="slide full-layout pad-slide pack-shop-slide" id="slidePacks" data-title="Tienda de Packs">
+      <div class="header-row">
+        <div class="code-title-block">Tienda de Cartas <span class="brace">{</span></div>
+        <div class="pack-shop-hud">
+          <span class="pack-deck-counter" id="packDeckCounter">Cartas restantes: 20 / 20</span>
+          <button type="button" class="chip-btn" id="btnResetDeck">Reiniciar mazo</button>
+        </div>
+      </div>
+
+      <div class="pack-shop-stage">
+        <canvas id="threePacks" class="pack-three-canvas"></canvas>
+
+        <div class="pack-action-bar" id="packActionBar">
+          <button type="button" class="nav-btn nav-btn-accent pack-open-btn" id="btnOpenRandomPack">
+            Abrir pack
+          </button>
+        </div>
+
+        <div class="card-reveal-overlay hidden" id="cardRevealOverlay">
+          <div class="revealed-card" id="revealedCard">
+            <div class="revealed-card-top">
+              <span class="rarity-pill" id="cardRarityBadge">COMÚN</span>
+              <span class="card-category" id="cardCategoryLabel">Alfabeto &amp; Bytes</span>
+            </div>
+            <h3 class="revealed-card-title" id="cardTitle">0xCAFE</h3>
+            <p class="revealed-card-body" id="cardBody"></p>
+            <div class="revealed-card-answer hidden" id="cardAnswerBox"></div>
+            <div class="revealed-card-actions">
+              <button type="button" class="nav-btn nav-btn-accent hidden" id="btnRevealAnswer">Revelar respuesta</button>
+              <button type="button" class="nav-btn" id="btnBackToShop">Volver a la tienda</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="brace-corner">}</div>
+    </section>
+
+    <!-- Overlay de transición Synthwave -> Actividad -->
+    <div class="synth-transition-text hidden" id="synthTransitionText">
+      Ahora pasemos a la actividad...
+    </div>
+    <div class="synth-fade-black" id="synthFadeBlack"></div>
+
+  </main>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
